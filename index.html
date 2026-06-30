@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Snooker Pro: Master Edition</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #05070a;
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            user-select: none;
+            touch-action: none;
+            padding: 12px 6px;
+            box-sizing: border-box;
+        }
+        
+        /* Premium Brushed Metal HUD */
+        #score-board {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 360px;
+            background: linear-gradient(145deg, #141923, #0b0e14);
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid #2d3748;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            box-sizing: border-box;
+            margin-bottom: 8px;
+        }
+        .stat-box { text-align: center; }
+        .stat-label { font-size: 8px; text-transform: uppercase; color: #4fa8ff; letter-spacing: 1.2px; font-weight: 600; }
+        .stat-value { font-size: 15px; font-weight: 700; color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.4); }
+        
+        #next-ball-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #e63946;
+            display: inline-block;
+            margin-top: 3px;
+            box-shadow: inset -2px -2px 4px rgba(0,0,0,0.4), 0 0 6px rgba(255,255,255,0.4);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        
+        #foul-banner {
+            color: #ff4d4d;
+            font-weight: 800;
+            font-size: 10px;
+            letter-spacing: 1px;
+            background: rgba(255, 77, 77, 0.12);
+            padding: 4px 10px;
+            border-radius: 5px;
+            border: 1px solid rgba(255, 77, 77, 0.4);
+            box-shadow: 0 0 10px rgba(2ff, 77, 77, 0.1);
+            display: none;
+            animation: pulse 0.6s infinite alternate;
+        }
+
+        /* Responsive Pro Layout Grid */
+        #game-layout {
+            display: grid;
+            grid-template-columns: 46px 1fr 46px;
+            width: 100%;
+            max-width: 360px;
+            gap: 8px;
+            align-items: center;
+        }
+
+        #canvas-container {
+            grid-column: 2;
+            width: 100%;
+            position: relative;
+        }
+        canvas {
+            display: block;
+            border-radius: 8px;
+            background-color: #0b2e16;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.7), inset 0 0 20px rgba(0,0,0,0.5);
+            width: 100%;
+        }
+
+        /* Vertical Control Channels */
+        .control-wrapper {
+            height: 145px;
+            background: linear-gradient(180deg, #0f131a, #07090d);
+            border: 1px solid #1e2530;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            box-sizing: border-box;
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.6);
+        }
+        
+        #power-slider-wrapper { grid-column: 1; }
+        #aim-wheel-wrapper { grid-column: 3; }
+
+        .vertical-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            transform: rotate(-90deg);
+            width: 125px;
+            height: 8px;
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+            margin: 0;
+            position: absolute;
+        }
+        
+        #powerSlider {
+            background: linear-gradient(to right, #1a202c, #e63946);
+        }
+        #powerSlider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 0 12px #ff3333;
+            border: 2px solid #cc2936;
+        }
+
+        #aimWheel {
+            background: linear-gradient(to right, #1a202c, #00b4d8, #1a202c);
+        }
+        #aimWheel::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 22px;
+            border-radius: 3px;
+            background: #00b4d8;
+            box-shadow: 0 0 10px rgba(0, 180, 216, 0.8);
+            border: 1px solid #ffffff;
+        }
+
+        .axis-label {
+            position: absolute;
+            font-size: 7px;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            pointer-events: none;
+            font-weight: bold;
+        }
+        .label-top { top: 6px; }
+        .label-bottom { bottom: 6px; }
+
+        /* Tactical Lower Spin Deck */
+        #bottom-panel {
+            grid-column: 1 / span 3;
+            background: linear-gradient(145deg, #111622, #090d14);
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid #1e2530;
+            box-sizing: border-box;
+            margin-top: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+        }
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        #spinSlider {
+            -webkit-appearance: none;
+            background: #1a202c;
+            height: 6px;
+            border-radius: 3px;
+            outline: none;
+        }
+        #spinSlider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #00b4d8;
+            box-shadow: 0 0 6px #00b4d8;
+        }
+
+        @keyframes pulse { from { opacity: 0.6; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div id="score-board">
+    <div class="stat-box"><div class="stat-label">Score</div><div id="score" class="stat-value">0</div></div>
+    <div id="foul-banner">FOUL</div>
+    <div class="stat-box">
+        <div class="stat-label">Target Ball</div>
+        <div><span id="next-ball-indicator"></span></div>
+    </div>
+</div>
+
+<div id="game-layout">
+    <div class="control-wrapper" id="power-slider-wrapper">
+        <span class="axis-label label-top" style="color:#ff4d4d">Max</span>
+        <input type="range" id="powerSlider" class="vertical-slider" min="0" max="35" step="0.5" value="0">
+        <span class="axis-label label-bottom">Power</span>
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="snookerCanvas"></canvas>
+    </div>
+
+    <div class="control-wrapper" id="aim-wheel-wrapper">
+        <span class="axis-label label-top" style="color:#00b4d8">Fine</span>
+        <input type="range" id="aimWheel" class="vertical-slider" min="-0.25" max="0.25" step="0.001" value="0">
+        <span class="axis-label label-bottom">Aim</span>
+    </div>
+
+    <div id="bottom-panel">
+        <div class="slider-container">
+            <div class="stat-label" style="text-align: left; color: #a0aec0;">Cue Action Cue Spin (Follow / Screw)</div>
+            <input type="range" id="spinSlider" min="-1.5" max="1.5" step="0.1" value="0">
+        </div>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById('snookerCanvas');
+const ctx = canvas.getContext('2d');
+const powerSlider = document.getElementById('powerSlider');
+const aimWheel = document.getElementById('aimWheel');
+const spinSlider = document.getElementById('spinSlider');
+const foulBanner = document.getElementById('foul-banner');
+const nextBallIndicator = document.getElementById('next-ball-indicator');
+
+canvas.width = 270;
+canvas.height = 140;
+
+const tableX = 15;
+const tableY = 15;
+const tableWidth = canvas.width - 30;
+const tableHeight = canvas.height - 30;
+const BALL_RADIUS = 2.8; 
+const POCKET_RADIUS = 6.0;
+
+const FRICTION = 0.9935;
+const ELASTICITY = 0.95;
+
+// Highly polished professional color database
+const BALL_TYPES = {
+    WHITE:  { points: 0, color: '#ffffff' },
+    RED:    { points: 1, color: '#d91b1b' },
+    YELLOW: { points: 2, color: '#e2af13' },
+    GREEN:  { points: 3, color: '#117541' },
+    BROWN:  { points: 4, color: '#874f29' },
+    BLUE:   { points: 5, color: '#164ba1' },
+    PINK:   { points: 6, color: '#e87da9' },
+    BLACK:  { points: 7, color: '#111317' }
+};
+
+let score = 0;
+let currentTargetPhase = 'RED'; 
+let firstBallHitThisTurn = null;
+let balls = [];
+let cueBall = null;
+let baseAimAngle = 0; 
+let wheelOffsetAngle = 0; 
+let activeFoulOccurred = false;
+
+class Ball {
+    constructor(x, y, type) {
+        this.x = x; this.y = y; this.vx = 0; this.vy = 0;
+        this.spin = 0; this.type = type; this.radius = BALL_RADIUS; this.isPotted = false;
+    }
+    update() {
+        if (this.isPotted) return;
+        this.x += this.vx; this.y += this.vy;
+        
+        if (this.type === BALL_TYPES.WHITE && Math.abs(this.spin) > 0.01) {
+            let speed = Math.hypot(this.vx, this.vy);
+            if (speed > 0.1) {
+                this.vx += Math.cos(Math.atan2(this.vy, this.vx)) * this.spin * 0.012;
+                this.vy += Math.sin(Math.atan2(this.vy, this.vx)) * this.spin * 0.012;
+            }
+            this.spin *= 0.98;
+        }
+
+        this.vx *= FRICTION; this.vy *= FRICTION;
+        if (Math.hypot(this.vx, this.vy) < 0.02) { this.vx = 0; this.vy = 0; }
+
+        if (this.x - this.radius < tableX) { this.x = tableX + this.radius; this.vx *= -ELASTICITY; this.spin = 0; }
+        if (this.x + this.radius > tableX + tableWidth) { this.x = tableX + tableWidth - this.radius; this.vx *= -ELASTICITY; this.spin = 0; }
+        if (this.y - this.radius < tableY) { this.y = tableY + this.radius; this.vy *= -ELASTICITY; this.spin = 0; }
+        if (this.y + this.radius > tableY + tableHeight) { this.y = tableY + tableHeight - this.radius; this.vy *= -ELASTICITY; this.spin = 0; }
+    }
+    draw() {
+        if (this.isPotted) return;
+
+        // Ball Base Soft Radial Shadow
+        ctx.beginPath();
+        let shadowGrad = ctx.createRadialGradient(this.x, this.y, 1, this.x, this.y, this.radius + 1.5);
+        shadowGrad.addColorStop(0, 'rgba(0,0,0,0.5)');
+        shadowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = shadowGrad;
+        ctx.arc(this.x, this.y, this.radius + 1.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // High-Gloss 3D Sphere Specular Fill
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        let ballGrad = ctx.createRadialGradient(this.x - this.radius * 0.3, this.y - this.radius * 0.3, 0.2, this.x, this.y, this.radius);
+        ballGrad.addColorStop(0, '#ffffff');
+        ballGrad.addColorStop(0.2, this.type.color);
+        ballGrad.addColorStop(1, '#050505');
+        ctx.fillStyle = ballGrad;
+        ctx.fill();
+        ctx.closePath();
+    }
+}
+
+const pockets = [
+    { x: tableX, y: tableY }, { x: tableX + tableWidth/2, y: tableY - 0.5 }, { x: tableX + tableWidth, y: tableY },
+    { x: tableX, y: tableY + tableHeight }, { x: tableX + tableWidth/2, y: tableY + tableHeight + 0.5 }, { x: tableX + tableWidth, y: tableY + tableHeight }
+];
+
+function setupTable() {
+    balls = [];
+    const baulkX = tableX + tableWidth * 0.22;
+    const centerY = tableY + tableHeight / 2;
+
+    cueBall = new Ball(baulkX - 15, centerY + 8, BALL_TYPES.WHITE);
+    balls.push(cueBall);
+    balls.push(new Ball(baulkX, centerY, BALL_TYPES.BROWN));
+    balls.push(new Ball(baulkX, centerY - tableHeight * 0.16, BALL_TYPES.GREEN));
+    balls.push(new Ball(baulkX, centerY + tableHeight * 0.16, BALL_TYPES.YELLOW));
+    balls.push(new Ball(tableX + tableWidth * 0.5, centerY, BALL_TYPES.BLUE));
+    balls.push(new Ball(tableX + tableWidth * 0.74, centerY, BALL_TYPES.PINK));
+    balls.push(new Ball(tableX + tableWidth * 0.92, centerY, BALL_TYPES.BLACK));
+
+    let startRedX = tableX + tableWidth * 0.76;
+    let colSpacing = BALL_RADIUS * 1.73;
+    let rowSpacing = BALL_RADIUS * 2;
+
+    for (let col = 0; col < 3; col++) {
+        for (let row = 0; row <= col; row++) {
+            let rx = startRedX + (col * colSpacing);
+            let ry = centerY + (row * rowSpacing) - (col * rowSpacing / 2);
+            balls.push(new Ball(rx, ry, BALL_TYPES.RED));
+        }
+    }
+    updateTargetIndicator();
+}
+
+function updateTargetIndicator() {
+    if (currentTargetPhase === 'RED') { nextBallIndicator.style.backgroundColor = BALL_TYPES.RED.color; } 
+    else { nextBallIndicator.style.backgroundColor = BALL_TYPES.BLACK.color; }
+}
+
+function processRules() {
+    let foul = false;
+    if (!firstBallHitThisTurn) foul = true;
+    else {
+        if (currentTargetPhase === 'RED' && firstBallHitThisTurn.type !== BALL_TYPES.RED) foul = true;
+        if (currentTargetPhase === 'COLOR' && firstBallHitThisTurn.type === BALL_TYPES.RED) foul = true;
+    }
+    if (cueBall.isPotted) {
+        foul = true; cueBall.isPotted = false;
+        cueBall.x = tableX + tableWidth * 0.22 - 15; cueBall.y = tableY + tableHeight / 2 + 8;
+        cueBall.vx = 0; cueBall.vy = 0;
+    }
+    if (foul) { score = Math.max(0, score - 4); foulBanner.style.display = 'block'; activeFoulOccurred = true; }
+    document.getElementById('score').innerText = score;
+
+    let redsLeft = balls.some(b => !b.isPotted && b.type === BALL_TYPES.RED);
+    if (!redsLeft) currentTargetPhase = 'COLOR';
+    updateTargetIndicator();
+    firstBallHitThisTurn = null;
+}
+
+function handlePhysics() {
+    balls.forEach(b => b.update());
+
+    for (let i = 0; i < balls.length; i++) {
+        for (let j = i + 1; j < balls.length; j++) {
+            let b1 = balls[i]; let b2 = balls[j];
+            if (b1.isPotted || b2.isPotted) continue;
+            let dist = Math.hypot(b2.x - b1.x, b2.y - b1.y);
+
+            if (dist < b1.radius + b2.radius) {
+                if (b1 === cueBall && !firstBallHitThisTurn) firstBallHitThisTurn = b2;
+                if (b2 === cueBall && !firstBallHitThisTurn) firstBallHitThisTurn = b1;
+
+                let overlap = (b1.radius + b2.radius) - dist;
+                let nx = (b2.x - b1.x) / dist; let ny = (b2.y - b1.y) / dist;
+                b1.x -= nx * overlap * 0.5; b1.y -= ny * overlap * 0.5;
+                b2.x += nx * overlap * 0.5; b2.y += ny * overlap * 0.5;
+
+                let p = 2 * (nx * (b1.vx - b2.vx) + ny * (b1.vy - b2.vy)) / 2;
+                b1.vx -= p * nx * ELASTICITY; b1.vy -= p * ny * ELASTICITY;
+                b2.vx += p * nx * ELASTICITY; b2.vy += p * ny * ELASTICITY;
+            }
+        }
+    }
+
+    balls.forEach(b => {
+        if (b.isPotted) return;
+        pockets.forEach(p => {
+            if (Math.hypot(b.x - p.x, b.y - p.y) < POCKET_RADIUS) {
+                b.isPotted = true; b.vx = 0; b.vy = 0;
+                if (!b.isCue && !activeFoulOccurred) { 
+                    score += b.type.points; 
+                    currentTargetPhase = (b.type === BALL_TYPES.RED) ? 'COLOR' : 'RED';
+                }
+            }
+        });
+    });
+}
+
+let motionStopped = true;
+function checkMotion() {
+    let stopped = balls.every(b => b.vx === 0 && b.vy === 0);
+    if (stopped && !motionStopped) { processRules(); motionStopped = true; }
+    if (!stopped) motionStopped = false;
+    return stopped;
+}
+
+function getCalculatedAngle() {
+    return baseAimAngle + wheelOffsetAngle;
+}
+
+function tapToAim(e) {
+    if (!checkMotion()) return;
+    foulBanner.style.display = 'none'; activeFoulOccurred = false;
+    let rect = canvas.getBoundingClientRect();
+    let clientX = e.clientX || (e.touches && e.touches[0].clientX);
+    let clientY = e.clientY || (e.touches && e.touches[0].clientY);
+    let x = (clientX - rect.left) * (canvas.width / rect.width);
+    let y = (clientY - rect.top) * (canvas.height / rect.height);
+    
+    baseAimAngle = Math.atan2(y - cueBall.y, x - cueBall.x);
+    wheelOffsetAngle = 0; 
+    aimWheel.value = 0; 
+}
+canvas.addEventListener('mousedown', tapToAim);
+canvas.addEventListener('touchstart', tapToAim);
+
+aimWheel.addEventListener('input', () => {
+    if (!checkMotion()) return;
+    wheelOffsetAngle = parseFloat(aimWheel.value);
+});
+
+aimWheel.addEventListener('change', () => {
+    if (!checkMotion()) return;
+    baseAimAngle += wheelOffsetAngle;
+    wheelOffsetAngle = 0;
+    aimWheel.value = 0;
+});
+
+powerSlider.addEventListener('touchend', releaseShot);
+powerSlider.addEventListener('mouseup', releaseShot);
+
+function releaseShot() {
+    if (!checkMotion()) { powerSlider.value = 0; return; }
+    let power = parseFloat(powerSlider.value);
+    if (power > 2) {
+        let finalAngle = getCalculatedAngle();
+        cueBall.vx = Math.cos(finalAngle) * power * 0.22;
+        cueBall.vy = Math.sin(finalAngle) * power * 0.22;
+        cueBall.spin = parseFloat(spinSlider.value);
+    }
+    powerSlider.value = 0; 
+}
+
+function drawTable() {
+    // Outer Luxury Hardwood Frame Styling
+    ctx.fillStyle = '#0a0d14'; ctx.fillRect(0,0, canvas.width, canvas.height);
+    ctx.fillStyle = '#2d1910'; ctx.fillRect(tableX - 5, tableY - 5, tableWidth + 10, tableHeight + 10);
+    
+    // West of England Match Grade Felt Gradient Fill
+    let clothGrad = ctx.createRadialGradient(canvas.width/2, canvas.height/2, 10, canvas.width/2, canvas.height/2, canvas.width*0.6);
+    clothGrad.addColorStop(0, '#1a5f31');
+    clothGrad.addColorStop(1, '#0c3319');
+    ctx.fillStyle = clothGrad; 
+    ctx.fillRect(tableX, tableY, tableWidth, tableHeight);
+
+    // Fine Technical Baulk D Setup Line
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 0.6;
+    let bX = tableX + (tableWidth * 0.22);
+    ctx.beginPath(); ctx.moveTo(bX, tableY); ctx.lineTo(bX, tableY + tableHeight); ctx.stroke();
+    ctx.beginPath(); ctx.arc(bX, tableY + (tableHeight/2), tableHeight * 0.16, Math.PI/2, -Math.PI/2); ctx.stroke();
+
+    // Polished Pockets with Brass Outer Ring Borders
+    pockets.forEach(p => {
+        // Brass Edge
+        ctx.beginPath(); ctx.arc(p.x, p.y, POCKET_RADIUS + 0.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#c5a059'; ctx.fill();
+        // Inner Well
+        ctx.beginPath(); ctx.arc(p.x, p.y, POCKET_RADIUS, 0, Math.PI * 2);
+        ctx.fillStyle = '#040507'; ctx.fill();
+    });
+}
+
+function drawProGuides() {
+    if (!checkMotion()) return;
+    let closestBall = null; let minD = 1000;
+    let currentAngle = getCalculatedAngle();
+    let stepX = Math.cos(currentAngle); let stepY = Math.sin(currentAngle);
+
+    for (let d = 0; d < 300; d += 1.5) {
+        let tx = cueBall.x + stepX * d; let ty = cueBall.y + stepY * d;
+        if (tx < tableX || tx > tableX + tableWidth || ty < tableY || ty > tableY + tableHeight) break;
+        for (let i = 0; i < balls.length; i++) {
+            let b = balls[i]; if (b === cueBall || b.isPotted) continue;
+            if (Math.hypot(tx - b.x, ty - b.y) < BALL_RADIUS * 2) {
+                if (d < minD) { minD = d; closestBall = b; }
+                break;
+            }
+        }
+        if (closestBall) break;
+    }
+
+    let endX = cueBall.x + stepX * minD; let endY = cueBall.y + stepY * minD;
+    
+    // Vector Aiming Guide Track
+    ctx.strokeStyle = 'rgba(0, 180, 216, 0.45)'; ctx.lineWidth = 0.8;
+    ctx.setLineDash([3, 2]); ctx.beginPath(); ctx.moveTo(cueBall.x, cueBall.y); ctx.lineTo(endX, endY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Ghost Overlay Target Alignment Footprint
+    ctx.beginPath(); ctx.arc(endX, endY, BALL_RADIUS, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.stroke();
+
+    if (closestBall) {
+        let contactAngle = Math.atan2(closestBall.y - endY, closestBall.x - endX);
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.6)'; // Pro Target Velocity Ray
+        ctx.beginPath(); ctx.moveTo(closestBall.x, closestBall.y);
+        ctx.lineTo(closestBall.x + Math.cos(contactAngle) * 25, closestBall.y + Math.sin(contactAngle) * 25);
+        ctx.stroke();
+
+        let tangentAngle = contactAngle + Math.PI / 2;
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.6)'; // Deflection Ray
+        ctx.beginPath(); ctx.moveTo(endX, endY);
+        ctx.lineTo(endX + Math.cos(tangentAngle) * 18, endY + Math.sin(tangentAngle) * 18);
+        ctx.stroke();
+    }
+}
+
+function engineLoop() {
+    ctx.clearRect(0,0, canvas.width, canvas.height);
+    drawTable();
+    handlePhysics();
+    balls.forEach(b => b.draw());
+    drawProGuides();
+    requestAnimationFrame(engineLoop);
+}
+
+setupTable();
+engineLoop();
+</script>
+</body>
+</html>
